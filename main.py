@@ -1,4 +1,5 @@
 import os
+import random
 
 import pygame.mixer as pm
 
@@ -10,7 +11,8 @@ userdata = {
     "chars":[],
     "residencies":[],
     "username":"User",
-    "nextcharid":character.next_id
+    "nextcharid":character.next_id,
+    "day":0
 }
 
 def getcharbyid(id):
@@ -24,6 +26,9 @@ def getresidencybycharid(id) -> residency.Residency | None:
         if id in i.residents:
             return i
     return None
+
+def getrandomchar() -> character.Character:
+    return random.choice(userdata['chars'])
 
 picklefilename = bundle.get_resource("save.pkl")
 
@@ -85,17 +90,46 @@ def createresidency():
     userdata['residencies'].append(ere)
     savegame()
 
+def randomevent():
+    global userdata
+    opo = getrandomchar()
+    eventtype = random.randint(1, 4)
+
+    match eventtype:
+        case 1: # money finding
+            money = random.randint(10, 200)
+            opo.money += money
+            print(f"{opo.name} has found ${money}.")
+
+        case 2: #potfri
+            another = getrandomchar()
+            if opo.knows(another):
+                return
+            while another == opo: # Prevent gooning
+                another = getrandomchar()
+            opo.relationships.add(character.Relationship({character.ShipLevels.SHIP_POTFRI}, another.id, 0))
+            another.relationships.add(character.Relationship({character.ShipLevels.SHIP_POTFRI}, opo.id, 0))
+            print(f"{opo.name} has met {another.name} for the first time.")
+
+def advanceday(): # day ++
+    global userdata
+    userdata['day'] += 1
+    print(f"It is now day {userdata['day']}")
+    print("Events:")
+    for i in range(random.randint(len(userdata['chars']) - 2, len(userdata['chars']) + 2)):
+        randomevent()
+    savegame()
+
 oopa = True
 
 def gamemainmenu():
     global oopa,killsound
-    print("Events: ")
-    print()
     ae = safe.safe_int(input("""What will you do?
 
 1. characters
 2. manage residency
-3. quit
+3. advance time
+4. quit
 > """))
     match ae:
         case 1: # characters
@@ -118,7 +152,7 @@ def gamemainmenu():
 What will you do with {cok.pronoun2}?
 
 1. kill {cok.pronoun2}
-
+2. change {cok.pronoun3} identity
 """)
             choice = safe.safe_int(input("> "))
             match choice:
@@ -126,6 +160,12 @@ What will you do with {cok.pronoun2}?
                     userdata['chars'].remove(cok)
                     print("How dare you.")
                     sound.play_sound(killsound)
+                    savegame()
+
+                case 2:
+                    cok.gender = character.Genders(safe.safe_int(input("New gender: ")))
+                    cok.sexuality = set(character.Genders(safe.safe_int(i)) for i in input("New sexuality: ").split())
+                    cok.pronoun1, cok.pronoun2, cok.pronoun3 = input("New pronouns (Example: they/them/their): ").split("/")
                     savegame()
 
         case 2: # houses
@@ -187,7 +227,10 @@ What will you do with this house?
                     print(f"{bal.name} (ID: {bal.id}) has moved into {cok.name}.")
                     savegame()
 
-        case 3: #quit
+        case 3:
+            advanceday()
+
+        case 4: #quit
             oopa = False
     
 def main():

@@ -4,19 +4,27 @@ from enum import Enum
 next_id = 1
 
 class ShipLevels(Enum):
-    "Relationship level constants"
+    "Relationship level constants (S = relationship score)"
     SHIP_POTFRI = 1
+    "S >= 0"
     SHIP_FRIEND = 2
+    'S >= 5'
     SHIP_DATE = 3
+    'S >= 100 and both sexualities match'
+
     SHIP_MARRIED = 4
+    "S >= 300 and can afford marriage and dating for 50 days"
 
     SHIP_SIBLING = 5
     SHIP_PARENT = 6
     SHIP_CHILD = 7
 
     SHIP_EX = 8
+    "Divorced or broke up"
     SHIP_ABUSER = 9
     SHIP_VICTIM = 10
+    SHIP_CRUSHER = 11
+    "S >= 75 and the crusher's sexuality matches"
 
 class Genders(Enum):
     "Gender constants"
@@ -34,10 +42,33 @@ def gennum_tostr(gennum:Genders):
             return "Non-Binary"
 
 class Relationship:
-    def __init__(self, level:int, withperson):
-        self.level = level
-        "Use the SHIP_ constants"
+    def __init__(self, types:set[ShipLevels], withperson:int, score:int=10):
+        self.types = types
+        "set of relationship types"
+        self.score = score
+        "Relationship score"
         self.withperson = withperson
+        "With character ID"
+
+    def __repr__(self):
+        return f"Relationship(types: {self.types} score: {self.score}, withperson: {self.withperson})"
+
+    def __eq__(self, other):
+        if not isinstance(other, Relationship):
+            return NotImplemented
+
+        return (
+            self.withperson == other.withperson
+            and self.score == other.score
+            and self.types == other.types
+        )
+
+    def __hash__(self):
+        return hash((
+            self.withperson,
+            self.score,
+            frozenset(self.types)
+        ))
 
 class Character:
     def __init__(self, name:str="Person", gender:int = 0, sexuality:set[Genders]=[], pronoun1:str="they", pronoun2:str="them", pronoun3:str="their", age:int = 18):
@@ -55,7 +86,7 @@ class Character:
 
         self.sexuality:set[Genders] = sexuality
         "list of genders this char is attracted to."
-        self.relationships:list[Relationship] = []
+        self.relationships:set[Relationship] = set()
         "list of relationships with others"
         self.name = name
         "name, duh"
@@ -68,12 +99,15 @@ class Character:
         
         next_id += 1
 
+    def knows(self, other):
+        return any(r.withperson == other.id for r in self.relationships)
+
     def get_first_spouse(self):
         for i in self.relationships:
             if i.level == ShipLevels.SHIP_MARRIED:
                 return i.withperson
         # Gooner!
-        return self
+        return self.id
 
     def would_frick(self, other) -> bool:
         if other.gender in self.sexuality:
@@ -84,7 +118,7 @@ class Character:
         print(f"{self.name} has died.")
 
     def __repr__(self):
-        return f"({self.name}: ID: {self.id} Gender: {self.gender} Age: {self.age} ({self.pronoun1}/{self.pronoun2}/{self.pronoun3}) sexuality: {self.sexuality} money: {self.money})"
+        return f"({self.name}: ID: {self.id} Gender: {self.gender} Age: {self.age} ({self.pronoun1}/{self.pronoun2}/{self.pronoun3}) sexuality: {self.sexuality} money: {self.money} relations: {self.relationships})"
 
     def __str__(self):
         rers = ", ".join(gennum_tostr(i) for i in self.sexuality)
