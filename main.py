@@ -1,3 +1,4 @@
+import json
 import os
 import random
 
@@ -103,10 +104,10 @@ def randomevent():
 
         case 2: #potfri
             another = getrandomchar()
-            if opo.knows(another):
-                return
             while another == opo: # Prevent gooning
                 another = getrandomchar()
+            if opo.knows(another):
+                return
             opo.relationships.add(character.Relationship({character.ShipLevels.SHIP_POTFRI}, another.id, 0))
             another.relationships.add(character.Relationship({character.ShipLevels.SHIP_POTFRI}, opo.id, 0))
             print(f"{opo.name} has met {another.name} for the first time.")
@@ -133,6 +134,7 @@ def gamemainmenu():
 > """))
     match ae:
         case 1: # characters
+            print("-1: Import a character from JSON")
             print("0: create a new character")
             print("All characters:\n")
             o = 0
@@ -140,6 +142,13 @@ def gamemainmenu():
                 o += 1
                 print(f"{o}. {i.name}")
             er = safe.safe_int(input("\n> "))
+
+            if er == -1:
+                fname = input("File name to import: ")
+                with open(fname) as f:
+                    opo = character.Character.importt(json.load(f))
+                userdata['chars'].append(opo)
+                savegame()
 
             if er == 0:
                 createcharacter()
@@ -153,6 +162,7 @@ What will you do with {cok.pronoun2}?
 
 1. kill {cok.pronoun2}
 2. change {cok.pronoun3} identity
+3. Export {cok.pronoun2} into a file
 """)
             choice = safe.safe_int(input("> "))
             match choice:
@@ -167,6 +177,11 @@ What will you do with {cok.pronoun2}?
                     cok.sexuality = set(character.Genders(safe.safe_int(i)) for i in input("New sexuality: ").split())
                     cok.pronoun1, cok.pronoun2, cok.pronoun3 = input("New pronouns (Example: they/them/their): ").split("/")
                     savegame()
+
+                case 3:
+                    fname = input("File name: ")
+                    with open(fname, "w") as f:
+                        json.dump(cok.export(), f)
 
         case 2: # houses
             print("0: create a new house")

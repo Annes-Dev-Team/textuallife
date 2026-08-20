@@ -1,9 +1,9 @@
 import sound
-from enum import Enum
+from enum import IntEnum
 
 next_id = 1
 
-class ShipLevels(Enum):
+class ShipLevels(IntEnum):
     "Relationship level constants (S = relationship score)"
     SHIP_POTFRI = 1
     "S >= 0"
@@ -26,7 +26,7 @@ class ShipLevels(Enum):
     SHIP_CRUSHER = 11
     "S >= 75 and the crusher's sexuality matches"
 
-class Genders(Enum):
+class Genders(IntEnum):
     "Gender constants"
     GEN_NB = 0
     GEN_MALE = 1
@@ -71,7 +71,7 @@ class Relationship:
         ))
 
 class Character:
-    def __init__(self, name:str="Person", gender:int = 0, sexuality:set[Genders]=[], pronoun1:str="they", pronoun2:str="them", pronoun3:str="their", age:int = 18):
+    def __init__(self, name:str="Person", gender:int = 0, sexuality:set[Genders]={}, pronoun1:str="they", pronoun2:str="them", pronoun3:str="their", age:int = 18, money:int = 5000):
         "the default is an ace non binary lol"
         global next_id
 
@@ -84,7 +84,7 @@ class Character:
         self.gender:int = gender
         "Use the GEN_ constants"
 
-        self.sexuality:set[Genders] = sexuality
+        self.sexuality:set[Genders] = sexuality.copy()
         "list of genders this char is attracted to."
         self.relationships:set[Relationship] = set()
         "list of relationships with others"
@@ -92,12 +92,32 @@ class Character:
         "name, duh"
         self.age = age
         "0 or above"
-        self.money = 5000
+        self.money = money
         "money in dollars"
         self.id = next_id
         "Unique id that SHOULD NEVER CHANGE"
         
         next_id += 1
+
+    def export(self):
+        return {
+            "gender":int(self.gender),
+            "pronouns":[self.pronoun1, self.pronoun2, self.pronoun3],
+            "name":self.name,
+            "age":self.age,
+            "money":self.money,
+            "sexuality":[int(gender) for gender in self.sexuality]
+        }
+
+    @staticmethod
+    def importt(data:dict):
+        return Character(
+            data['name'],
+            Genders(data['gender']),
+            {Genders(value) for value in data["sexuality"]},
+            data['pronouns'][0],data['pronouns'][1],data['pronouns'][2],
+            data['age'], data['money']
+        )
 
     def knows(self, other):
         return any(r.withperson == other.id for r in self.relationships)
