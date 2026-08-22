@@ -16,7 +16,7 @@ userdata = {
     "day":0
 }
 
-def getcharbyid(id):
+def getcharbyid(id) -> character.Character:
     for i in userdata['chars']:
         if id == i.id:
             return i
@@ -35,6 +35,10 @@ picklefilename = bundle.get_resource("save.pkl")
 
 killsound:pm.Sound
 destroysound:pm.Sound
+
+def printcharsandids():
+    for i in userdata['chars']:
+        print(f"{i.id}. {i.name}")
 
 def savegame():
     userdata['nextcharid']=character.next_id
@@ -88,6 +92,10 @@ def createresidency():
     ere = residency.Residency()
     ere.name = input("House Name: ")
     ere.capacity = safe.safe_int(input("House capacity: "))
+    print("Who will be the owner?")
+    printcharsandids()
+    eo = safe.safe_int(input("> "))
+    ere.owner = eo
     userdata['residencies'].append(ere)
     savegame()
 
@@ -111,6 +119,21 @@ def randomevent():
             opo.relationships.add(character.Relationship({character.ShipLevels.SHIP_POTFRI}, another.id, 0))
             another.relationships.add(character.Relationship({character.ShipLevels.SHIP_POTFRI}, opo.id, 0))
             print(f"{opo.name} has met {another.name} for the first time.")
+
+        case 3: # rent
+            ar:residency.Residency = random.choice(userdata['residencies'])
+            if ar.owner == 0: return
+            tot = getcharbyid(ar.owner)
+            if tot.money < ar.rent: # RESIDENT EVICTED. lol
+                ar.residents.remove(tot.id)
+                ar.owner = 0
+                print(f"{tot.name} has been evicted from the house {ar.name} due to being too poor to pay rent.")
+                return
+            tot.money -= ar.rent
+            print(f"{tot.name} has paid rent for {tot.pronoun3} house, {ar.name}")
+
+        #case 4: # bonded
+            
 
 def advanceday(): # day ++
     global userdata
@@ -149,6 +172,7 @@ def gamemainmenu():
                     opo = character.Character.importt(json.load(f))
                 userdata['chars'].append(opo)
                 savegame()
+                return
 
             if er == 0:
                 createcharacter()
@@ -173,6 +197,7 @@ What will you do with {cok.pronoun2}?
                     savegame()
 
                 case 2:
+                    cok.name = input("New Name: ")
                     cok.gender = character.Genders(safe.safe_int(input("New gender: ")))
                     cok.sexuality = set(character.Genders(safe.safe_int(i)) for i in input("New sexuality: ").split())
                     cok.pronoun1, cok.pronoun2, cok.pronoun3 = input("New pronouns (Example: they/them/their): ").split("/")

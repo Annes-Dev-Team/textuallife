@@ -32,6 +32,17 @@ class Genders(IntEnum):
     GEN_MALE = 1
     GEN_FMALE = 2
 
+def get_opposite_of_gender(gender:Genders) -> Genders:
+    match gender:
+        case Genders.GEN_MALE:
+            return Genders.GEN_FMALE
+
+        case Genders.GEN_FMALE:
+            return Genders.GEN_MALE
+
+        case _:
+            return Genders.GEN_NB
+
 def gennum_tostr(gennum:Genders):
     match gennum:
         case Genders.GEN_MALE:
@@ -131,6 +142,11 @@ class Character:
 
     def would_frick(self, other) -> bool:
         if other.gender in self.sexuality:
+            return True
+        return False
+
+    def can_have_baby(self, other) -> bool:
+        if other.gender == get_opposite_of_gender(self.gender):
             return True
         return False
 
